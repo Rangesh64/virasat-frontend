@@ -33,7 +33,7 @@ async function fillFeaturedPlace() {
         title.textContent = place.name;
         meta.textContent = [place.city, place.location_tag].filter(Boolean).join(" · ");
         if (typeof place.image_url === "string" && place.image_url.startsWith("https://")) image.src = place.image_url;
-        link.textContent = "Hear its story ↗";
+        link.textContent = "Hear its story →";
         link.href = "../ai-tour-guide/index.html?id=" + encodeURIComponent(place.id);
     } catch {}
 }
