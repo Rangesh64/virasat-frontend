@@ -100,7 +100,7 @@ function renderStory(data) {
             item.textContent = label;
             const url = safeUrl(source?.url);
             if (url) {
-                const link = element("a", "", " · Open source ↗");
+                const link = element("a", "", " · Open source →");
                 link.href = url;
                 link.target = "_blank";
                 link.rel = "noopener noreferrer";
@@ -175,7 +175,7 @@ function evidenceList(holder, evidence) {
         if (source.text) item.appendChild(element("p", "", source.text));
         const url = safeUrl(source.url);
         if (url) {
-            const anchor = element("a", "", "Read source ↗");
+            const anchor = element("a", "", "Read source →");
             anchor.href = url;
             anchor.target = "_blank";
             anchor.rel = "noopener noreferrer";
@@ -278,6 +278,11 @@ async function loadMonument() {
         return;
     }
     $("displayId").textContent = "PLACE " + monumentId;
+    const emptyState = $("emptyState");
+    emptyState.querySelector("h3").textContent = "Your guide is ready";
+    emptyState.querySelector("p").textContent = "Read the story or listen to the audio guide. You can also ask questions about this place.";
+    const findLink = emptyState.querySelector("a");
+    if (findLink) findLink.hidden = true;
     setLoader(false);
     try {
         const place = await api.monument(monumentId);
@@ -288,9 +293,9 @@ async function loadMonument() {
         $("monumentPhoto").alt = place.name || "Monument";
         $("audioPhotoLabel").textContent = String(place.city || "INDIA").toUpperCase();
     } catch (error) {
-        if (error.status === 404) showError(error);
+        showError(error);
     }
-    if (localStorage.getItem(sessionKey)) startButton.textContent = "Continue your questions ↗";
+    if (localStorage.getItem(sessionKey)) startButton.textContent = "Continue your questions →";
 }
 
 storyButton.addEventListener("click", generateStory);

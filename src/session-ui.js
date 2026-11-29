@@ -48,7 +48,7 @@
         row.append(make("dt", "", label), make("dd", "", "Not added"));
         detail.appendChild(row);
     }
-    const edit = make("button", "profile-manage", "Edit profile ↗");
+    const edit = make("button", "profile-manage", "Edit profile →");
     edit.type = "button";
     const credentials = make("button", "profile-manage", "Set up username and password");
     credentials.type = "button";
@@ -85,7 +85,7 @@
         '<option value="non_binary">Non-binary</option>',
         '<option value="other">Other</option></select>',
         '<p id="profileFormError" class="profile-form-error" role="alert" hidden></p>',
-        '<button id="profileSave" class="btn profile-save" type="submit">Save my details ↗</button>',
+        '<button id="profileSave" class="btn profile-save" type="submit">Save my details →</button>',
         '</form><p class="profile-privacy">Your details stay in your account. We don’t display them publicly.</p>',
         '</div>'
     ].join("");
@@ -170,7 +170,7 @@
             error.hidden = false;
         } finally {
             save.disabled = false;
-            save.textContent = "Save my details ↗";
+            save.textContent = "Save my details →";
         }
     });
 
@@ -183,7 +183,7 @@
         if (!login) {
             let link = actions.querySelector("#sessionGuestLink");
             if (!link) {
-                link = make("a", "btn btn-ink btn-small", "Sign in ↗");
+                link = make("a", "btn btn-ink btn-small", "Sign in →");
                 link.id = "sessionGuestLink";
                 link.href = "../landing-page/index.html?auth=1";
                 actions.appendChild(link);

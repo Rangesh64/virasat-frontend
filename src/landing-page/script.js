@@ -31,7 +31,7 @@ function authMode(signup) {
     signupTab.classList.toggle("is-active", signup);
     loginTab.setAttribute("aria-pressed", String(!signup));
     signupTab.setAttribute("aria-pressed", String(signup));
-    emailButton.textContent = signup ? "Create account ↗" : "Sign in ↗";
+    emailButton.textContent = signup ? "Create account →" : "Sign in →";
     passwordInput.autocomplete = signup ? "new-password" : "current-password";
     usernameInput.maxLength = signup ? 32 : 100;
     passwordInput.maxLength = signup ? 128 : 256;
@@ -78,7 +78,7 @@ emailForm.addEventListener("submit", async event => {
     } catch (error) {
         setAuthError(error.message || "We couldn't sign you in. Please try again.");
         emailButton.disabled = false;
-        emailButton.textContent = signupMode ? "Create account ↗" : "Sign in ↗";
+        emailButton.textContent = signupMode ? "Create account →" : "Sign in →";
     }
 });
 
