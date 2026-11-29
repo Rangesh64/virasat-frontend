@@ -228,7 +228,7 @@ function renderSources(sources) {
         if (source.text) addLine(card, "", source.text);
         const url = safeUrl(source.url);
         if (url) {
-            const link = node("a", "", "View source ↗");
+            const link = node("a", "", "View source →");
             link.href = url;
             link.target = "_blank";
             link.rel = "noopener noreferrer";
@@ -439,7 +439,7 @@ function offerRow(option, type) {
     aside.append(node("strong", "", priceLabel(price)), node("span", "", fareDetail(price)));
     const link = safeUrl(option.booking_url);
     if (link) {
-        const open = node("a", "travel-offer-link", "See provider ↗");
+        const open = node("a", "travel-offer-link", "See provider →");
         open.href = link;
         open.target = "_blank";
         open.rel = "noopener noreferrer";
@@ -548,7 +548,7 @@ $("transportSearchBtn").addEventListener("click", async () => {
     } finally {
         transportBusy = false;
         button.disabled = false;
-        button.textContent = "Find travel options ↗";
+        button.textContent = "Find travel options →";
     }
 });
 
@@ -594,7 +594,7 @@ $("hotelSearchBtn").addEventListener("click", async () => {
     } finally {
         hotelBusy = false;
         button.disabled = false;
-        button.textContent = "Find places to stay ↗";
+        button.textContent = "Find places to stay →";
     }
 });
 
