@@ -67,7 +67,7 @@
 <label class="journey-check"><input type="checkbox" id="compareAllModes"> <span>Compare all available transport types</span></label>
 <div id="transportError" class="inline-alert" role="alert" hidden></div>
 <div class="journey-action-row">
-<button id="transportSearchBtn" type="button" class="btn journey-primary">Find travel options <span aria-hidden="true">↗</span></button>
+<button id="transportSearchBtn" type="button" class="btn journey-primary">Find travel options <span aria-hidden="true">→</span></button>
 <span id="transportStatus" class="journey-availability" aria-live="polite">Fares are shown only when a provider confirms them.</span>
 </div>
 <div id="transportResults" class="journey-search-results" hidden><div class="journey-results-head"><h3>Ways to get there</h3><span id="transportResultCount"></span></div><div id="transportResultsList"></div><p id="transportWarnings" class="field-hint"></p></div>
@@ -84,7 +84,7 @@
 </fieldset>
 <div class="journey-two-cols"><div><label for="rooms" class="field-label">Rooms</label><input class="field" type="number" id="rooms" min="1" max="20" step="1" value="1"></div><div class="stay-caption"><span>YOUR DATES</span><strong id="stayDatesLabel">Select departure and return</strong></div></div>
 <div id="hotelError" class="inline-alert" role="alert" hidden></div>
-<button id="hotelSearchBtn" class="btn journey-secondary" type="button">Find places to stay <span aria-hidden="true">↗</span></button>
+<button id="hotelSearchBtn" class="btn journey-secondary" type="button">Find places to stay <span aria-hidden="true">→</span></button>
 <div id="hotelResults" class="journey-search-results" hidden><div class="journey-results-head"><h3>Places to stay</h3><span id="hotelResultCount"></span></div><div id="hotelResultsList"></div><p id="hotelWarnings" class="field-hint"></p></div>
 </section>
 </div>
@@ -105,17 +105,17 @@
 </div>
 <div id="planError" class="inline-alert" role="alert" hidden></div>
 <div id="planProgress" class="generation-progress" role="status" aria-live="polite" hidden><span class="loader-ring" aria-hidden="true"></span><div><strong>Putting your itinerary together…</strong><p>Research and planning can take a while. Keep this page open.</p></div></div>
-<button id="generatePlanBtn" class="btn journey-primary journey-build" type="submit">Build my itinerary <span aria-hidden="true">↗</span></button>
-<a id="planSignInBtn" href="../landing-page/index.html?auth=1" class="btn journey-secondary" hidden>Sign in to plan ↗</a>
+<button id="generatePlanBtn" class="btn journey-primary journey-build" type="submit">Build my itinerary <span aria-hidden="true">→</span></button>
+<a id="planSignInBtn" href="../landing-page/index.html?auth=1" class="btn journey-secondary" hidden>Sign in to plan →</a>
 <p id="planCapabilityNote" class="journey-availability">An itinerary can be created from your destination and interests. Live fares and hotel availability depend on connected providers.</p>
 </section>
-<div id="recentPlanPanel" class="journey-recent" hidden><span class="journey-step">Saved plan</span><h3>Your last itinerary</h3><p>Open your saved plan without generating it again.</p><button id="openRecentPlanBtn" class="btn journey-secondary btn-small" type="button">Open saved plan ↗</button></div>
+<div id="recentPlanPanel" class="journey-recent" hidden><span class="journey-step">Saved plan</span><h3>Your last itinerary</h3><p>Open your saved plan without generating it again.</p><button id="openRecentPlanBtn" class="btn journey-secondary btn-small" type="button">Open saved plan →</button></div>
 <div class="journey-footnote"><span class="journey-step">Before booking</span><p>Prices and journey times can change. Always double-check details with the provider before booking.</p></div>
 </aside>
 </form>
 <section id="planResults" class="plan-results" aria-label="Your itinerary" aria-live="polite" hidden>
 <div class="plan-topline"><div class="label">YOUR PERSONAL ITINERARY</div><span id="planCreated" class="count"></span></div>
-<div class="plan-title-row"><div><h2 id="planTitle" class="section-heading"></h2><p id="planSummary" class="body-copy"></p></div><button id="downloadPdfBtn" type="button" class="btn btn-ink">Download PDF ↗</button></div>
+<div class="plan-title-row"><div><h2 id="planTitle" class="section-heading"></h2><p id="planSummary" class="body-copy"></p></div><button id="downloadPdfBtn" type="button" class="btn btn-ink">Download PDF →</button></div>
 <div id="planBudget" class="budget-strip"></div>
 <div id="planDays" class="plan-days"></div>
 <div class="plan-footnotes"><div id="planTips" class="paper plan-notes" hidden><div class="kicker">BEFORE YOU GO</div></div><div id="planWarnings" class="paper plan-notes" hidden><div class="kicker">GOOD TO KNOW</div></div></div>
