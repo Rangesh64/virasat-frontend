@@ -1,1 +1,161 @@
-<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#edf0e8"><title>Listen to a place — Virasat</title><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet"><link rel="stylesheet" href="../virasat.css"><link rel="stylesheet" href="../virasat-finish.css"></head><body class="page-audio"><header class="site-header page-shell"><a href="../landing-page/index.html" class="brand"><span class="brand-mark">V</span><span>virasat</span></a><nav class="site-nav" aria-label="Main navigation"><a href="../landing-page/index.html">Home</a><a href="../ai-tour-planner/index.html">Explore places</a><a href="../trip-planner/index.html">Plan a trip</a><a href="index.html" aria-current="page">Audio guide</a></nav><div class="header-actions"><a href="../ai-tour-planner/index.html" class="btn btn-outline btn-small">All places ↗</a></div></header><main class="page-shell"><section class="audio-head"><div><div class="label">Audio guide</div><h1 id="monumentTitle" class="display">Listen to the place you’re visiting</h1><p class="body-copy" id="monumentIntro">Select a monument to hear its history, or read along at your own pace.</p><div class="status-line"><span id="statusDot" class="status-dot"></span><span id="statusText">Ready when you are</span><span class="mono" id="displayId" style="margin-left:12px">NO PLACE SELECTED</span></div></div><div class="audio-art"><img id="monumentPhoto" src="https://images.unsplash.com/photo-1564507592333-c60657eea523?auto=format&fit=crop&w=900&q=85" alt="Historic Indian architecture"><span class="audio-overlay" id="audioPhotoLabel">Audio guide</span></div></section><section class="audio-layout" aria-label="Audio guide"><div class="paper audio-controls"><div class="kicker">Your audio tour</div><h2>Hear the whole story</h2><p>Generate the narration, listen here, or save the audio for your visit.</p><div class="audio-buttons"><button type="button" id="generateStoryBtn" class="btn btn-outline">Read the story ↗</button><button type="button" id="generateAudioBtn" class="btn btn-terra">▶ Listen now</button></div><div id="audioPlayerContainer" class="player-box" hidden><div class="download"><span>YOUR AUDIO TOUR</span><a id="downloadAudioBtn" href="#" download="virasat-audio-tour.mp3">Save MP3 ↗</a></div><audio id="nativeAudioPlayer" controls preload="none" aria-label="Monument narration"></audio></div><div id="audioError" class="inline-alert" role="alert" hidden></div><button type="button" id="authPromptBtn" class="btn btn-ink" hidden style="margin-top:13px">Sign in to continue ↗</button><div class="audio-note" style="margin-top:25px">An internet connection is needed to create a tour. Audio generation may take a little time.</div></div><div class="paper reading-room"><div id="loadingOverlay" class="loading-overlay" role="status" aria-live="polite" hidden><span class="loader-ring"></span><strong id="loadingText" style="font-size:14px">Finding the right words…</strong><span class="status-line">PLEASE KEEP THIS PAGE OPEN</span></div><div id="emptyState" class="audio-empty"><div class="audio-empty-symbol" aria-hidden="true"><svg viewBox="0 0 24 24" width="33" height="33" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 14v-3a9 9 0 0 1 18 0v3"/><rect x="2" y="13" width="5" height="8" rx="2"/><rect x="17" y="13" width="5" height="8" rx="2"/></svg></div><h3>Choose a monument to begin</h3><p class="body-copy">Choose a monument from Explore to begin, then make yourself comfortable.</p><a href="../ai-tour-planner/index.html" class="link-arrow" style="margin-top:14px">Find a monument <span class="arrow">↗</span></a></div><article id="storyContainer" hidden><div class="kicker">The story</div><h2>Read the narration</h2><div id="storyContent" class="story-content"></div><div class="source-room"><div class="kicker">Sources and references</div><ul id="sourcesList"></ul><p class="status-line">RESEARCH NOTE: <span id="researchStatus">Not provided</span></p></div></article><section class="tour-questions" aria-labelledby="questionsTitle"><div class="tour-questions-head"><div><div class="kicker">Ask your guide</div><h3 id="questionsTitle">Questions about this place?</h3></div><span class="tour-question-symbol" aria-hidden="true">?</span></div><p class="tour-intro">Ask a question and see which passages support the answer.</p><button id="startTourBtn" type="button" class="btn btn-ink">Start asking questions ↗</button><div id="questionArea" hidden><div id="questionHistory" class="question-history" role="log" aria-live="polite" aria-relevant="additions"></div><form id="questionForm" class="question-form"><label for="questionText" class="field-label">What would you like to know?</label><textarea id="questionText" class="field" maxlength="1200" rows="3" placeholder="Who built it, and why?" required></textarea><div class="question-actions"><span class="field-hint">Your last three answers are saved to this tour.</span><button id="askQuestionBtn" class="btn btn-terra" type="submit">Ask ↗</button></div></form></div><div id="questionProgress" class="question-progress" role="status" aria-live="polite" hidden><span class="loader-ring"></span><span id="questionProgressText">Looking through the history…</span></div><div id="questionError" class="inline-alert" role="alert" hidden></div><p class="question-disclaimer">Answers come from available references and AI-written stories. Details may be incomplete.</p></section></div></section></main><footer class="page-shell site-footer"><div>Virasat · Discover the places that shaped us.</div><span>Take the story with you.</span></footer><nav class="bottom-nav" aria-label="Mobile navigation"><a href="../landing-page/index.html"><span class="nav-icon">⌂</span>Home</a><a href="../ai-tour-planner/index.html"><span class="nav-icon">⌕</span>Explore</a><a href="../trip-planner/index.html"><span class="nav-icon">▤</span>Plan</a><a href="../dashboard/index.html"><span class="nav-icon">◎</span>My space</a></nav><script src="../config.js"></script><script src="../auth.js"></script><script src="../api.js"></script><script src="script.js"></script><script src="../session-ui.js"></script><script src="../credential-setup.js"></script><script src="../iconography.js"></script></body></html>
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#edf0e8">
+  <meta name="description" content="Listen to the stories behind India's historic places with Virasat.">
+  <title>Listen to a place — Virasat</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../virasat.css">
+  <link rel="stylesheet" href="../virasat-finish.css">
+</head>
+<body class="page-audio">
+  <header class="site-header page-shell">
+    <a href="../landing-page/index.html" class="brand" aria-label="Virasat home"><span class="brand-mark">V</span><span>virasat</span></a>
+    <nav class="site-nav" aria-label="Main navigation">
+      <a href="../landing-page/index.html">Home</a>
+      <a href="../ai-tour-planner/index.html">Explore places</a>
+      <a href="../trip-planner/index.html">Plan a trip</a>
+      <a href="index.html" aria-current="page">Audio guide</a>
+    </nav>
+    <div class="header-actions"><a href="../ai-tour-planner/index.html" class="btn btn-outline btn-small">All places <span aria-hidden="true">↗</span></a></div>
+  </header>
+
+  <main class="page-shell audio-page-main">
+    <section class="audio-head" aria-labelledby="monumentTitle">
+      <div class="audio-head-copy">
+        <div class="label">Virasat audio guide</div>
+        <h1 id="monumentTitle" class="display">Listen to the place you’re visiting</h1>
+        <p class="body-copy" id="monumentIntro">Choose a monument, then settle in for its story.</p>
+        <div class="status-line audio-status" role="status" aria-live="polite">
+          <span id="statusDot" class="status-dot"></span><span id="statusText">Ready when you are</span>
+          <span class="mono" id="displayId">NO PLACE SELECTED</span>
+        </div>
+      </div>
+    </section>
+
+    <section class="audio-layout" aria-label="Monument audio and story">
+      <section class="audio-player-card" aria-label="Audio player">
+        <div class="player-artwork-wrap">
+          <img id="monumentPhoto" class="player-artwork" src="https://images.unsplash.com/photo-1564507592333-c60657eea523?auto=format&fit=crop&w=1000&q=88" alt="Historic Indian architecture">
+          <span class="artwork-caption" id="audioPhotoLabel">HERITAGE AUDIO</span>
+        </div>
+        <div class="player-info">
+          <div class="player-kicker">A story from India</div>
+          <h2 id="playerMonumentTitle">Choose a monument</h2>
+          <p id="playerMonumentMeta">Your next story is waiting.</p>
+        </div>
+
+        <div class="player-actions" id="audioSetupActions">
+          <button type="button" id="generateStoryBtn" class="btn btn-outline">Read the story</button>
+          <button type="button" id="generateAudioBtn" class="btn btn-terra"><span aria-hidden="true">▶</span> Create audio guide</button>
+        </div>
+
+        <div id="playerControls" class="player-controls" hidden>
+          <div class="seek-row">
+            <span id="currentTime" class="time-label">0:00</span>
+            <input id="seekBar" class="seek-bar" type="range" min="0" max="1000" value="0" step="1" aria-label="Seek through narration">
+            <span id="durationTime" class="time-label">0:00</span>
+          </div>
+          <div class="transport-controls" aria-label="Playback controls">
+            <button type="button" id="previousTrackBtn" class="transport-button secondary" aria-label="Previous monument" title="Previous monument">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 5v14M19 6l-10 6 10 6V6Z"/></svg>
+            </button>
+            <button type="button" id="rewindBtn" class="transport-button secondary skip-button" aria-label="Rewind 10 seconds" title="Rewind 10 seconds">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 1 0 2.6-6.4L3 8"/><path d="M3 3v5h5"/><text x="7.1" y="15.7">10</text></svg>
+            </button>
+            <button type="button" id="playPauseBtn" class="transport-button primary" aria-label="Play narration" title="Play narration">
+              <svg class="play-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m8 5 12 7-12 7V5Z"/></svg>
+              <svg class="pause-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5h3v14H8zM15 5h3v14h-3z"/></svg>
+            </button>
+            <button type="button" id="forwardBtn" class="transport-button secondary skip-button" aria-label="Forward 10 seconds" title="Forward 10 seconds">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.6-6.4L21 8"/><path d="M21 3v5h-5"/><text x="7.1" y="15.7">10</text></svg>
+            </button>
+            <button type="button" id="nextTrackBtn" class="transport-button secondary" aria-label="Next monument" title="Next monument">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 5v14M5 6l10 6-10 6V6Z"/></svg>
+            </button>
+          </div>
+          <div class="player-bottom-row">
+            <label class="speed-control" for="playbackRate">Speed
+              <select id="playbackRate" aria-label="Playback speed">
+                <option value="0.8">0.8×</option><option value="1" selected>1×</option><option value="1.25">1.25×</option><option value="1.5">1.5×</option>
+              </select>
+            </label>
+            <a id="downloadAudioBtn" class="download-link" href="#" download="virasat-audio-tour.mp3">Save audio <span aria-hidden="true">↓</span></a>
+          </div>
+          <audio id="nativeAudioPlayer" preload="metadata" aria-label="Monument narration"></audio>
+        </div>
+
+        <div id="audioError" class="inline-alert" role="alert" hidden></div>
+        <button type="button" id="authPromptBtn" class="btn btn-ink" hidden>Sign in to continue <span aria-hidden="true">↗</span></button>
+        <p class="player-note" id="playerNote">An internet connection is needed to create a tour. Audio generation may take a little time.</p>
+      </section>
+
+      <section class="paper reading-room" id="readingRoom" aria-label="Read along with the narration">
+        <div id="loadingOverlay" class="loading-overlay" role="status" aria-live="polite" hidden>
+          <span class="loader-ring"></span><strong id="loadingText">Finding the right words…</strong><span class="status-line">PLEASE KEEP THIS PAGE OPEN</span>
+        </div>
+        <div id="emptyState" class="audio-empty">
+          <div class="audio-empty-symbol" aria-hidden="true"><svg viewBox="0 0 24 24" width="33" height="33" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 14v-3a9 9 0 0 1 18 0v3"/><rect x="2" y="13" width="5" height="8" rx="2"/><rect x="17" y="13" width="5" height="8" rx="2"/></svg></div>
+          <div class="kicker">The story, in your own time</div>
+          <h3>Choose a monument to begin</h3>
+          <p class="body-copy">Choose a place from Explore. You can listen first, or read along while the narration plays.</p>
+          <a href="../ai-tour-planner/index.html" class="link-arrow">Find a monument <span aria-hidden="true">↗</span></a>
+        </div>
+
+        <article id="storyContainer" class="story-container" hidden>
+          <header class="story-header">
+            <div><div class="kicker">Read along</div><h2>The story behind the place</h2></div>
+            <span class="read-along-state" id="readAlongState">Ready to follow</span>
+          </header>
+          <p class="sync-hint">As the narration plays, the words follow along here.</p>
+          <div id="storyContent" class="story-content" aria-label="Monument story"></div>
+          <div class="source-room">
+            <div class="kicker">Sources and references</div>
+            <ul id="sourcesList"></ul>
+            <p class="status-line">RESEARCH NOTE: <span id="researchStatus">Not provided</span></p>
+          </div>
+        </article>
+      </section>
+    </section>
+
+    <section class="tour-questions" aria-labelledby="questionsTitle">
+      <div class="tour-questions-head"><div><div class="kicker">Ask your guide</div><h2 id="questionsTitle">Still curious about this place?</h2></div><span class="tour-question-symbol" aria-hidden="true">?</span></div>
+      <p class="tour-intro">Ask a question and see which passages support the answer.</p>
+      <button id="startTourBtn" type="button" class="btn btn-ink">Ask a question <span aria-hidden="true">↗</span></button>
+      <div id="questionArea" hidden>
+        <div id="questionHistory" class="question-history" role="log" aria-live="polite" aria-relevant="additions"></div>
+        <form id="questionForm" class="question-form">
+          <label for="questionText" class="field-label">What would you like to know?</label>
+          <textarea id="questionText" class="field" maxlength="1200" rows="3" placeholder="Who built it, and why?" required></textarea>
+          <div class="question-actions"><span class="field-hint">Your last three answers are saved to this tour.</span><button id="askQuestionBtn" class="btn btn-terra" type="submit">Ask <span aria-hidden="true">↗</span></button></div>
+        </form>
+      </div>
+      <div id="questionProgress" class="question-progress" role="status" aria-live="polite" hidden><span class="loader-ring"></span><span id="questionProgressText">Looking through the history…</span></div>
+      <div id="questionError" class="inline-alert" role="alert" hidden></div>
+      <p class="question-disclaimer">Answers come from available references and AI-written stories. Details may be incomplete.</p>
+    </section>
+  </main>
+
+  <aside id="audioDock" class="audio-dock" aria-label="Now playing" hidden>
+    <img id="dockArtwork" src="" alt="">
+    <div class="dock-track"><strong id="dockTitle">Monument audio</strong><span id="dockLocation">Virasat audio guide</span></div>
+    <button type="button" id="dockPlayPauseBtn" class="dock-play" aria-label="Pause narration" title="Pause narration"><span aria-hidden="true">Ⅱ</span></button>
+    <div class="dock-progress"><span id="dockProgressFill"></span></div>
+    <button type="button" id="dockReadBtn" class="dock-read">Read along <span aria-hidden="true">↑</span></button>
+  </aside>
+
+  <footer class="page-shell site-footer"><div>Virasat · Discover the places that shaped us.</div><span>Take the story with you.</span></footer>
+  <nav class="bottom-nav" aria-label="Mobile navigation">
+    <a href="../landing-page/index.html"><span class="nav-icon" aria-hidden="true">⌂</span>Home</a>
+    <a href="../ai-tour-planner/index.html"><span class="nav-icon" aria-hidden="true">⌕</span>Explore</a>
+    <a href="../trip-planner/index.html"><span class="nav-icon" aria-hidden="true">▤</span>Plan</a>
+    <a href="../dashboard/index.html"><span class="nav-icon" aria-hidden="true">◎</span>My space</a>
+  </nav>
+
+  <script src="../config.js"></script><script src="../auth.js"></script><script src="../api.js"></script><script src="script.js"></script><script src="../session-ui.js"></script><script src="../credential-setup.js"></script><script src="../iconography.js"></script>
+</body>
+</html>

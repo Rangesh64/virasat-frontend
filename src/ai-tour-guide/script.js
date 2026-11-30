@@ -1,6 +1,7 @@
 const api = window.VirasatAPI;
 const $ = id => document.getElementById(id);
-const monumentId = new URLSearchParams(window.location.search).get("id");
+let monumentId = new URLSearchParams(window.location.search).get("id");
+
 const storyButton = $("generateStoryBtn");
 const audioButton = $("generateAudioBtn");
 const authButton = $("authPromptBtn");
@@ -13,11 +14,23 @@ const questionError = $("questionError");
 const questionProgress = $("questionProgress");
 const audioError = $("audioError");
 const audioPlayer = $("nativeAudioPlayer");
-const sessionKey = "virasat_tour_session_" + monumentId;
+const playerControls = $("playerControls");
+const seekBar = $("seekBar");
+const wordElements = [];
+const lineElements = [];
+
 let audioUrl = null;
 let tourSession = null;
+let monuments = [];
+let currentWord = -1;
+let currentLine = -1;
+let wordTimeline = [];
+let storyData = null;
 let busy = false;
 let asking = false;
+let scrubbing = false;
+
+const sessionKey = () => "virasat_tour_session_" + monumentId;
 
 function element(tag, className, value) {
     const item = document.createElement(tag);
@@ -53,7 +66,7 @@ function showError(error, area = audioError) {
         requireAuth();
     } else if (status === 404 && area === questionError) {
         area.textContent = "Tour questions aren't available from this server yet. Check that the updated backend is deployed.";
-    } else if (status === 502 || status === 503 || status === 504) {
+    } else if ([502, 503, 504].includes(status)) {
         area.textContent = "The AI service is unavailable right now. Please try again later.";
     } else {
         area.textContent = error?.message || "Something went wrong. Please try again.";
@@ -79,25 +92,96 @@ function setQuestionBusy(active, label) {
     startButton.disabled = active;
 }
 
+function formatTime(seconds) {
+    if (!Number.isFinite(seconds) || seconds < 0) return "0:00";
+    const whole = Math.floor(seconds);
+    return `${Math.floor(whole / 60)}:${String(whole % 60).padStart(2, "0")}`;
+}
+
+function splitStory(text) {
+    const paragraphs = String(text || "").split(/\n\s*\n|\n/).map(part => part.trim()).filter(Boolean);
+    const lines = [];
+    paragraphs.forEach(paragraph => {
+        const sentences = paragraph.match(/[^.!?]+(?:[.!?]+|$)/g) || [paragraph];
+        sentences.forEach(sentence => {
+            const words = sentence.trim().match(/\S+/g) || [];
+            if (words.length) lines.push(words);
+        });
+    });
+    return lines;
+}
+
+function wordWeight(word) {
+    const clean = word.toLowerCase().replace(/[^a-z]/g, "");
+    const syllables = Math.max(1, (clean.match(/[aeiouy]+/g) || []).length);
+    const punctuationPause = /[.!?]["')\]]?$/.test(word) ? 0.52 : /[,;:]["')\]]?$/.test(word) ? 0.24 : 0;
+    return Math.max(0.38, syllables * 0.36 + clean.length * 0.025) + punctuationPause;
+}
+
+function buildWordTimeline(duration) {
+    const totalDuration = Number.isFinite(duration) && duration > 0 ? duration : 0;
+    const words = wordElements.map(item => item.textContent);
+    if (!words.length || !totalDuration) {
+        wordTimeline = [];
+        return;
+    }
+
+    const supplied = storyData?.word_timestamps || storyData?.word_timings || storyData?.alignment?.words;
+    if (Array.isArray(supplied) && supplied.length === words.length) {
+        wordTimeline = supplied.map((item, index) => ({
+            start: Math.max(0, Number(item.start ?? item.start_time ?? item.startTime) || 0),
+            end: Math.min(totalDuration, Number(item.end ?? item.end_time ?? item.endTime) || totalDuration),
+            line: wordElements[index].dataset.lineIndex,
+        }));
+        return;
+    }
+
+    const weights = words.map(wordWeight);
+    const totalWeight = weights.reduce((sum, value) => sum + value, 0);
+    let elapsed = 0;
+    wordTimeline = weights.map((weight, index) => {
+        const start = elapsed;
+        elapsed += totalDuration * weight / totalWeight;
+        return { start, end: elapsed, line: Number(wordElements[index].dataset.lineIndex) };
+    });
+}
+
 function renderParagraphs(target, text) {
     target.replaceChildren();
-    String(text || "").split(/\n\s*\n|\n/).filter(Boolean).forEach(line => {
-        target.appendChild(element("p", "", line));
+    wordElements.length = 0;
+    lineElements.length = 0;
+    currentWord = -1;
+    currentLine = -1;
+    wordTimeline = [];
+    splitStory(text).forEach(words => {
+        const line = element("p", "story-line");
+        lineElements.push(line);
+        const lineIndex = lineElements.length - 1;
+        words.forEach((word, index) => {
+            if (index) line.appendChild(document.createTextNode(" "));
+            const span = element("span", "lyric-word", word);
+            span.dataset.wordIndex = String(wordElements.length);
+            span.dataset.lineIndex = String(lineIndex);
+            wordElements.push(span);
+            line.appendChild(span);
+        });
+        target.appendChild(line);
     });
     if (!target.childNodes.length) target.textContent = "No story text was returned.";
 }
 
 function renderStory(data) {
+    storyData = data;
     $("emptyState").hidden = true;
     $("storyContainer").hidden = false;
     renderParagraphs($("storyContent"), data.story);
     const sources = $("sourcesList");
+    sources.replaceChildren();
     if (Array.isArray(data.sources)) {
-        sources.replaceChildren();
         data.sources.forEach(source => {
             const item = element("li");
             const label = typeof source === "string" ? source : source?.title || source?.text || "Research source";
-            item.textContent = label;
+            item.appendChild(document.createTextNode(label));
             const url = safeUrl(source?.url);
             if (url) {
                 const link = element("a", "", " · Open source ↗");
@@ -111,7 +195,17 @@ function renderStory(data) {
     }
     if (!sources.childNodes.length) sources.appendChild(element("li", "", "Sources will appear with supporting answers when available."));
     $("researchStatus").textContent = data.research_status || "See sources for details";
+    $("playerMonumentTitle").textContent = $("monumentTitle").textContent;
+    $("readAlongState").textContent = audioUrl ? "Ready to follow" : "Story ready";
+    if (Number.isFinite(audioPlayer.duration)) buildWordTimeline(audioPlayer.duration);
     setStatus("Story ready", true);
+}
+
+async function ensureStory() {
+    if (storyData?.story) return storyData;
+    const data = await api.story(monumentId);
+    renderStory(data);
+    return data;
 }
 
 async function generateStory() {
@@ -119,8 +213,8 @@ async function generateStory() {
     audioError.hidden = true;
     setLoader(true, "Finding the story behind this place…");
     try {
-        const data = await api.story(monumentId);
-        renderStory(data);
+        await ensureStory();
+        $("readingRoom").scrollIntoView({ behavior: "smooth", block: "start" });
         return true;
     } catch (error) {
         showError(error);
@@ -130,22 +224,89 @@ async function generateStory() {
     }
 }
 
+function updatePlayButtons() {
+    const playing = !audioPlayer.paused && !audioPlayer.ended;
+    $("playPauseBtn").classList.toggle("is-playing", playing);
+    $("playPauseBtn").setAttribute("aria-label", playing ? "Pause narration" : "Play narration");
+    $("playPauseBtn").title = playing ? "Pause narration" : "Play narration";
+    $("dockPlayPauseBtn").setAttribute("aria-label", playing ? "Pause narration" : "Play narration");
+    $("dockPlayPauseBtn").innerHTML = playing ? "<span aria-hidden=\"true\">Ⅱ</span>" : "<span aria-hidden=\"true\">▶</span>";
+    $("dockPlayPauseBtn").title = playing ? "Pause narration" : "Play narration";
+    document.body.classList.toggle("has-audio-dock", !$("audioDock").hidden);
+}
+
+function updateProgress() {
+    const duration = audioPlayer.duration;
+    const time = audioPlayer.currentTime || 0;
+    $("currentTime").textContent = formatTime(time);
+    $("durationTime").textContent = formatTime(duration);
+    if (!scrubbing && Number.isFinite(duration) && duration > 0) {
+        seekBar.value = String(Math.round(time / duration * 1000));
+    }
+    $("dockProgressFill").style.width = Number.isFinite(duration) && duration > 0 ? `${time / duration * 100}%` : "0%";
+    updateTranscript(time);
+}
+
+function updateTranscript(time) {
+    if (!wordTimeline.length) return;
+    let low = 0;
+    let high = wordTimeline.length - 1;
+    while (low < high) {
+        const mid = Math.ceil((low + high) / 2);
+        if (wordTimeline[mid].start <= time) low = mid;
+        else high = mid - 1;
+    }
+    const nextWord = Math.min(low, wordTimeline.length - 1);
+    const nextLine = Number(wordTimeline[nextWord].line);
+    if (nextWord !== currentWord) {
+        if (currentWord >= 0) wordElements[currentWord]?.classList.remove("is-current-word");
+        wordElements[nextWord]?.classList.add("is-current-word");
+        wordElements.forEach((word, index) => word.classList.toggle("is-spoken", index < nextWord));
+        currentWord = nextWord;
+    }
+    if (nextLine !== currentLine) {
+        if (currentLine >= 0) lineElements[currentLine]?.classList.remove("is-active-line");
+        lineElements[nextLine]?.classList.add("is-active-line");
+        currentLine = nextLine;
+        const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+        lineElements[nextLine]?.scrollIntoView({ behavior: reduceMotion ? "auto" : "smooth", block: "nearest" });
+    }
+    $("readAlongState").textContent = audioPlayer.paused ? "Paused" : "Reading with you";
+}
+
+function resetTrack() {
+    audioPlayer.pause();
+    audioPlayer.removeAttribute("src");
+    audioPlayer.load();
+    if (audioUrl) URL.revokeObjectURL(audioUrl);
+    audioUrl = null;
+    storyData = null;
+    playerControls.hidden = true;
+    $("audioDock").hidden = true;
+    $("audioSetupActions").hidden = false;
+    $("downloadAudioBtn").removeAttribute("href");
+    $("storyContainer").hidden = true;
+    $("emptyState").hidden = false;
+    $("storyContent").replaceChildren();
+    $("sourcesList").replaceChildren();
+    $("readAlongState").textContent = "Ready to follow";
+    wordElements.length = 0;
+    lineElements.length = 0;
+    wordTimeline = [];
+    currentWord = -1;
+    currentLine = -1;
+    audioError.hidden = true;
+    updatePlayButtons();
+}
+
 async function generateAudio() {
     if (busy || !monumentId) return;
     audioError.hidden = true;
-    setLoader(true, "Preparing your audio guide…");
+    setLoader(true, "Preparing the story behind this place…");
     try {
-        let response;
-        try {
-            response = await api.audio(monumentId);
-        } catch (error) {
-            if (error.status !== 404) throw error;
-            setLoader(true, "Preparing the story before audio…");
-            const story = await api.story(monumentId);
-            renderStory(story);
-            setLoader(true, "Turning your story into audio…");
-            response = await api.audio(monumentId);
-        }
+        await ensureStory();
+        setLoader(true, "Creating your audio guide…");
+        const response = await api.audio(monumentId);
         const type = response.headers.get("content-type") || "";
         if (!type.includes("audio/") && !type.includes("octet-stream")) throw new Error("The audio service didn't return an MP3.");
         const blob = await response.blob();
@@ -154,15 +315,90 @@ async function generateAudio() {
         audioUrl = URL.createObjectURL(blob);
         audioPlayer.src = audioUrl;
         $("downloadAudioBtn").href = audioUrl;
-        $("audioPlayerContainer").hidden = false;
-        $("emptyState").hidden = true;
+        $("downloadAudioBtn").download = `virasat-${$("playerMonumentTitle").textContent.toLowerCase().replace(/[^a-z0-9]+/g, "-")}.mp3`;
+        playerControls.hidden = false;
+        $("audioSetupActions").hidden = true;
+        $("audioDock").hidden = false;
+        $("dockTitle").textContent = $("playerMonumentTitle").textContent;
+        $("dockLocation").textContent = $("monumentIntro").textContent;
+        $("dockArtwork").src = $("monumentPhoto").src;
+        $("dockArtwork").alt = "";
+        $("readAlongState").textContent = "Ready to follow";
+        updatePlayButtons();
         setStatus("Audio ready", true);
-        audioPlayer.play().catch(() => {});
+        audioPlayer.play().catch(() => setStatus("Audio ready · press play", true));
     } catch (error) {
         showError(error);
     } finally {
         setLoader(false);
     }
+}
+
+function togglePlayback() {
+    if (!audioUrl) return;
+    if (audioPlayer.paused) audioPlayer.play().catch(() => setStatus("Press play to start", true));
+    else audioPlayer.pause();
+}
+
+function seekBy(seconds) {
+    if (!Number.isFinite(audioPlayer.duration)) return;
+    audioPlayer.currentTime = Math.max(0, Math.min(audioPlayer.duration, audioPlayer.currentTime + seconds));
+    updateProgress();
+}
+
+function setTrackNavigation() {
+    const index = monuments.findIndex(place => String(place.id) === String(monumentId));
+    $("previousTrackBtn").disabled = index <= 0;
+    $("nextTrackBtn").disabled = index < 0 || index >= monuments.length - 1;
+}
+
+async function selectTrack(index) {
+    const place = monuments[index];
+    if (!place) return;
+    resetTrack();
+    tourSession = null;
+    monumentId = String(place.id);
+    const url = new URL(window.location.href);
+    url.searchParams.set("id", monumentId);
+    window.history.replaceState({}, "", url);
+    applyPlace(place);
+    setStatus("Preparing the next story…");
+    await generateAudio();
+}
+
+function applyPlace(place) {
+    const name = place.name || place.title || "Your audio guide";
+    const location = [place.city, place.location_tag].filter(Boolean).join(" · ") || "Take a closer look at this place.";
+    $("monumentTitle").textContent = name;
+    $("playerMonumentTitle").textContent = name;
+    $("monumentIntro").textContent = location;
+    $("playerMonumentMeta").textContent = location;
+    $("displayId").textContent = "PLACE " + monumentId;
+    const photo = safeUrl(place.cover_image || place.image_url || place.image);
+    if (photo) $("monumentPhoto").src = photo;
+    $("monumentPhoto").alt = `${name} cover photograph`;
+    $("audioPhotoLabel").textContent = String(place.city || "INDIA").toUpperCase();
+    $("dockTitle").textContent = name;
+    $("dockLocation").textContent = location;
+    $("dockArtwork").src = $("monumentPhoto").src;
+    setTrackNavigation();
+}
+
+async function loadMonument() {
+    if (!monumentId || !/^[1-9]\d*$/.test(monumentId)) {
+        setStatus("Choose a monument to begin");
+        setLoader(false);
+        return;
+    }
+    setLoader(false);
+    const results = await Promise.allSettled([api.monument(monumentId), api.monuments()]);
+    if (results[0].status === "fulfilled") applyPlace(results[0].value);
+    else if (results[0].reason?.status === 404) showError(results[0].reason);
+    if (results[1].status === "fulfilled") {
+        monuments = results[1].value.filter(place => place && place.id !== undefined && place.id !== null);
+        setTrackNavigation();
+    }
+    if (localStorage.getItem(sessionKey())) startButton.textContent = "Continue your questions";
 }
 
 function evidenceList(holder, evidence) {
@@ -208,12 +444,11 @@ function renderHistory(history) {
 function renderSession(session) {
     if (!session || !session.session_id) throw new Error("This tour couldn't be opened.");
     tourSession = session;
-    localStorage.setItem(sessionKey, session.session_id);
+    localStorage.setItem(sessionKey(), session.session_id);
     if (session.story) renderStory({ story: session.story });
     startButton.hidden = true;
     $("questionArea").hidden = false;
     renderHistory(session.history);
-    questionInput.focus();
 }
 
 async function startSession() {
@@ -221,14 +456,13 @@ async function startSession() {
     questionError.hidden = true;
     setQuestionBusy(true, "Opening your tour questions…");
     try {
-        const savedId = localStorage.getItem(sessionKey);
+        const savedId = localStorage.getItem(sessionKey());
         let session;
         if (savedId) {
-            try {
-                session = await api.getSession(savedId);
-            } catch (error) {
+            try { session = await api.getSession(savedId); }
+            catch (error) {
                 if (error.status !== 404) throw error;
-                localStorage.removeItem(sessionKey);
+                localStorage.removeItem(sessionKey());
             }
         }
         if (!session) {
@@ -252,9 +486,8 @@ async function askQuestion(event) {
     setQuestionBusy(true, "Looking for an answer in the available history…");
     try {
         let answer;
-        try {
-            answer = await api.askQuestion(tourSession.session_id, question, requestId);
-        } catch (error) {
+        try { answer = await api.askQuestion(tourSession.session_id, question, requestId); }
+        catch (error) {
             if (error.status !== 409) throw error;
             const refreshed = await api.getSession(tourSession.session_id);
             tourSession.history = refreshed.history;
@@ -271,36 +504,49 @@ async function askQuestion(event) {
     }
 }
 
-async function loadMonument() {
-    if (!monumentId || !/^[1-9]\d*$/.test(monumentId)) {
-        setStatus("Choose a monument to begin");
-        setLoader(false);
-        return;
-    }
-    $("displayId").textContent = "PLACE " + monumentId;
-    setLoader(false);
-    try {
-        const place = await api.monument(monumentId);
-        $("monumentTitle").textContent = place.name || "Your audio guide";
-        $("monumentIntro").textContent = [place.city, place.location_tag].filter(Boolean).join(" · ") || "Take a closer look at this place.";
-        const photo = safeUrl(place.cover_image);
-        if (photo) $("monumentPhoto").src = photo;
-        $("monumentPhoto").alt = place.name || "Monument";
-        $("audioPhotoLabel").textContent = String(place.city || "INDIA").toUpperCase();
-    } catch (error) {
-        if (error.status === 404) showError(error);
-    }
-    if (localStorage.getItem(sessionKey)) startButton.textContent = "Continue your questions ↗";
-}
-
 storyButton.addEventListener("click", generateStory);
 audioButton.addEventListener("click", generateAudio);
 startButton.addEventListener("click", startSession);
 questionForm.addEventListener("submit", askQuestion);
-authButton.addEventListener("click", () => {
-    window.location.assign("../landing-page/index.html?auth=1");
+authButton.addEventListener("click", () => window.location.assign("../landing-page/index.html?auth=1"));
+$("playPauseBtn").addEventListener("click", togglePlayback);
+$("dockPlayPauseBtn").addEventListener("click", togglePlayback);
+$("rewindBtn").addEventListener("click", () => seekBy(-10));
+$("forwardBtn").addEventListener("click", () => seekBy(10));
+$("previousTrackBtn").addEventListener("click", () => {
+    if (audioPlayer.currentTime > 3) { audioPlayer.currentTime = 0; return; }
+    const index = monuments.findIndex(place => String(place.id) === String(monumentId));
+    if (index > 0) selectTrack(index - 1);
 });
-window.addEventListener("beforeunload", () => {
-    if (audioUrl) URL.revokeObjectURL(audioUrl);
+$("nextTrackBtn").addEventListener("click", () => {
+    const index = monuments.findIndex(place => String(place.id) === String(monumentId));
+    if (index >= 0 && index < monuments.length - 1) selectTrack(index + 1);
 });
+seekBar.addEventListener("input", () => {
+    scrubbing = true;
+    if (Number.isFinite(audioPlayer.duration)) {
+        const preview = Number(seekBar.value) / 1000 * audioPlayer.duration;
+        $("currentTime").textContent = formatTime(preview);
+    }
+});
+seekBar.addEventListener("change", () => {
+    if (Number.isFinite(audioPlayer.duration)) audioPlayer.currentTime = Number(seekBar.value) / 1000 * audioPlayer.duration;
+    scrubbing = false;
+    updateProgress();
+});
+$("playbackRate").addEventListener("change", event => { audioPlayer.playbackRate = Number(event.target.value) || 1; });
+$("dockReadBtn").addEventListener("click", () => {
+    $("storyContainer").hidden || $("storyContainer").scrollIntoView({ behavior: "smooth", block: "start" });
+    if ($( "storyContainer").hidden) generateStory();
+});
+
+audioPlayer.addEventListener("loadedmetadata", () => buildWordTimeline(audioPlayer.duration));
+audioPlayer.addEventListener("durationchange", () => buildWordTimeline(audioPlayer.duration));
+audioPlayer.addEventListener("timeupdate", updateProgress);
+audioPlayer.addEventListener("play", () => { updatePlayButtons(); $("readAlongState").textContent = "Reading with you"; setStatus("Playing your story", true); });
+audioPlayer.addEventListener("pause", () => { updatePlayButtons(); if (audioUrl && !audioPlayer.ended) $("readAlongState").textContent = "Paused"; });
+audioPlayer.addEventListener("ended", () => { updatePlayButtons(); $("readAlongState").textContent = "Story finished"; setStatus("Story finished", true); });
+audioPlayer.addEventListener("error", () => { if (audioUrl) showError(new Error("This audio could not be played. Please create the guide again.")); });
+window.addEventListener("beforeunload", () => { if (audioUrl) URL.revokeObjectURL(audioUrl); });
+
 loadMonument();
