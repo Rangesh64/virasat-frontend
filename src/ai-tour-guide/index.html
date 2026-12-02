@@ -68,8 +68,8 @@
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 1 0 2.6-6.4L3 8"/><path d="M3 3v5h5"/><text x="7.1" y="15.7">10</text></svg>
             </button>
             <button type="button" id="playPauseBtn" class="transport-button primary" aria-label="Play narration" title="Play narration">
-              <svg class="play-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m8 5 12 7-12 7V5Z"/></svg>
-              <svg class="pause-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5h3v14H8zM15 5h3v14h-3z"/></svg>
+              <svg class="play-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4.8c0-.72.8-1.15 1.4-.76l11 7.2a.92.92 0 0 1 0 1.52l-11 7.2a.92.92 0 0 1-1.4-.76V4.8Z"/></svg>
+              <svg class="pause-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5.5c0-.55.45-1 1-1h2.5c.55 0 1 .45 1 1v13c0 .55-.45 1-1 1H8c-.55 0-1-.45-1-1v-13ZM13.5 5.5c0-.55.45-1 1-1H17c.55 0 1 .45 1 1v13c0 .55-.45 1-1 1h-2.5c-.55 0-1-.45-1-1v-13Z"/></svg>
             </button>
             <button type="button" id="forwardBtn" class="transport-button secondary skip-button" aria-label="Forward 10 seconds" title="Forward 10 seconds">
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.6-6.4L21 8"/><path d="M21 3v5h-5"/><text x="7.1" y="15.7">10</text></svg>
@@ -79,11 +79,18 @@
             </button>
           </div>
           <div class="player-bottom-row">
-            <label class="speed-control" for="playbackRate">Speed
-              <select id="playbackRate" aria-label="Playback speed">
-                <option value="0.8">0.8×</option><option value="1" selected>1×</option><option value="1.25">1.25×</option><option value="1.5">1.5×</option>
-              </select>
-            </label>
+            <div class="speed-control">
+              <span>Speed</span>
+              <div class="speed-picker">
+                <button type="button" id="speedMenuBtn" class="speed-trigger" aria-label="Playback speed 1×" aria-controls="speedMenu" aria-expanded="false"><span id="speedValue">1×</span><span class="speed-chevron" aria-hidden="true">⌃</span></button>
+                <div id="speedMenu" class="speed-menu" role="group" aria-label="Choose playback speed" hidden>
+                  <button type="button" data-rate="0.8" aria-pressed="false">0.8×</button>
+                  <button type="button" data-rate="1" aria-pressed="true">1×</button>
+                  <button type="button" data-rate="1.25" aria-pressed="false">1.25×</button>
+                  <button type="button" data-rate="1.5" aria-pressed="false">1.5×</button>
+                </div>
+              </div>
+            </div>
             <a id="downloadAudioBtn" class="download-link" href="#" download="virasat-audio-tour.mp3">Save audio <span aria-hidden="true">↓</span></a>
           </div>
           <audio id="nativeAudioPlayer" preload="metadata" aria-label="Monument narration"></audio>

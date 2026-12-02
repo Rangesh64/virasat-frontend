@@ -230,7 +230,9 @@ function updatePlayButtons() {
     $("playPauseBtn").setAttribute("aria-label", playing ? "Pause narration" : "Play narration");
     $("playPauseBtn").title = playing ? "Pause narration" : "Play narration";
     $("dockPlayPauseBtn").setAttribute("aria-label", playing ? "Pause narration" : "Play narration");
-    $("dockPlayPauseBtn").innerHTML = playing ? "<span aria-hidden=\"true\">Ⅱ</span>" : "<span aria-hidden=\"true\">▶</span>";
+    $("dockPlayPauseBtn").innerHTML = playing
+        ? '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5.5c0-.55.45-1 1-1h2.5c.55 0 1 .45 1 1v13c0 .55-.45 1-1 1H8c-.55 0-1-.45-1-1v-13ZM13.5 5.5c0-.55.45-1 1-1H17c.55 0 1 .45 1 1v13c0 .55-.45 1-1 1h-2.5c-.55 0-1-.45-1-1v-13Z"/></svg>'
+        : '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4.8c0-.72.8-1.15 1.4-.76l11 7.2a.92.92 0 0 1 0 1.52l-11 7.2a.92.92 0 0 1-1.4-.76V4.8Z"/></svg>';
     $("dockPlayPauseBtn").title = playing ? "Pause narration" : "Play narration";
     document.body.classList.toggle("has-audio-dock", !$("audioDock").hidden);
 }
@@ -268,10 +270,25 @@ function updateTranscript(time) {
         if (currentLine >= 0) lineElements[currentLine]?.classList.remove("is-active-line");
         lineElements[nextLine]?.classList.add("is-active-line");
         currentLine = nextLine;
-        const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-        lineElements[nextLine]?.scrollIntoView({ behavior: reduceMotion ? "auto" : "smooth", block: "nearest" });
     }
     $("readAlongState").textContent = audioPlayer.paused ? "Paused" : "Reading with you";
+}
+
+function setPlaybackRate(rate) {
+    const value = Number(rate);
+    if (![0.8, 1, 1.25, 1.5].includes(value)) return;
+    audioPlayer.playbackRate = value;
+    $("speedValue").textContent = `${value}×`;
+    $("speedMenuBtn").setAttribute("aria-label", `Playback speed ${value}×`);
+    $("speedMenu").querySelectorAll("[data-rate]").forEach(button => {
+        button.setAttribute("aria-pressed", String(Number(button.dataset.rate) === value));
+    });
+    closeSpeedMenu();
+}
+
+function closeSpeedMenu() {
+    $("speedMenu").hidden = true;
+    $("speedMenuBtn").setAttribute("aria-expanded", "false");
 }
 
 function resetTrack() {
@@ -534,7 +551,21 @@ seekBar.addEventListener("change", () => {
     scrubbing = false;
     updateProgress();
 });
-$("playbackRate").addEventListener("change", event => { audioPlayer.playbackRate = Number(event.target.value) || 1; });
+$("speedMenuBtn").addEventListener("click", () => {
+    const open = $("speedMenu").hidden;
+    $("speedMenu").hidden = !open;
+    $("speedMenuBtn").setAttribute("aria-expanded", String(open));
+});
+$("speedMenu").addEventListener("click", event => {
+    const option = event.target.closest("[data-rate]");
+    if (option) setPlaybackRate(option.dataset.rate);
+});
+document.addEventListener("click", event => {
+    if (!event.target.closest(".speed-picker")) closeSpeedMenu();
+});
+document.addEventListener("keydown", event => {
+    if (event.key === "Escape") closeSpeedMenu();
+});
 $("dockReadBtn").addEventListener("click", () => {
     $("storyContainer").hidden || $("storyContainer").scrollIntoView({ behavior: "smooth", block: "start" });
     if ($( "storyContainer").hidden) generateStory();
