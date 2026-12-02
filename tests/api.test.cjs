@@ -20,7 +20,7 @@ function makeApi(perform, token = null) {
             return perform(url, options);
         }
     });
-    return { api: window.VirasatAPI, requests };
+    return { api: window.VirasatAPI, requests, window };
 }
 
 function success(data, contentType = "application/json") {
@@ -73,12 +73,16 @@ test("PDF is read from saved plan as binary, without AI generation", async () =>
 });
 
 test("auth failures return status 401, not successful empty content", async () => {
-    const { api } = makeApi(() => ({
+    const { api, window } = makeApi(() => ({
         ok: false,
         status: 401,
         json: async () => ({ detail: "Not authenticated" })
     }));
+    let refreshes = 0;
+    window.VirasatSession = { refresh: async () => { refreshes++; } };
     await assert.rejects(api.createSession(3), error => error.status === 401);
+    await new Promise(resolve => setImmediate(resolve));
+    assert.equal(refreshes, 1, "an expired session should update the visible account state");
 });
 
 test("missing backend endpoints give status 404 without inventing data", async () => {

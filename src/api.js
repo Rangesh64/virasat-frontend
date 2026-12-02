@@ -30,6 +30,11 @@
             throw new ApiError(0, "We couldn't connect to Virasat. Check your connection and try again.");
         }
         if (!response.ok) {
+            // A tab can stay open after its login token expires. Recheck the account
+            // so the header does not keep showing a signed-in profile after a 401.
+            if (response.status === 401 && typeof window.VirasatSession?.refresh === "function") {
+                Promise.resolve().then(() => window.VirasatSession.refresh()).catch(() => {});
+            }
             let message = "";
             try {
                 const data = await response.json();
