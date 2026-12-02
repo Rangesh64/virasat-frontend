@@ -94,7 +94,11 @@ function planInput() {
     const longitudeText = $("longitude").value.trim();
 
     if (!destination || destination.length > 120) throw new Error("Add a destination of up to 120 characters.");
-    if (!Number.isInteger(days) || days < 1 || days > 7) throw new Error("Choose between 1 and 7 days.");
+    if (!Number.isInteger(days) || days < 1 || days > 7) {
+        throw new Error($("days").readOnly
+            ? "AI itineraries currently support up to 7 days. Choose a return date within a week to build a plan."
+            : "Choose between 1 and 7 days.");
+    }
     if (!Number.isInteger(travelers) || travelers < 1 || travelers > 20) throw new Error("Choose between 1 and 20 travelers.");
     if (city.length > 120 || area.length > 120) throw new Error("City and area names must be under 120 characters.");
     if (interests.length > 8 || interests.some(value => value.length > 80)) throw new Error("Add up to 8 interests, each under 80 characters.");
@@ -523,7 +527,7 @@ function renderOffers(data, type) {
     warnings.textContent = [...notes, ...unavailable].join(" ");
 }
 
-const bookingDisclaimer = "These are web-researched booking pages, not confirmed fares or availability. The provider may ask you to enter your dates again.";
+const bookingDisclaimer = "These are web-researched pages, not confirmed fares or availability. Check the travel mode, date and price on the provider's site.";
 
 function renderBookingLinks(data, type, actionButton) {
     const isHotel = type === "hotel";
@@ -591,7 +595,7 @@ function showBookingError(area, error, type, actionButton) {
     let message;
     if (status === 401) message = "Sign in to find provider booking pages.";
     else if (status === 404) message = "Booking links aren't available on this backend yet.";
-    else if ([0, 502, 503, 504].includes(status)) message = "We couldn't find " + subject + " right now. Please try again.";
+    else if ([0, 502, 503, 504].includes(status)) message = "We couldn't find " + subject + " this time. Web search can be intermittent. Please try again.";
     else message = error?.message || "Something went wrong while finding booking pages.";
     area.appendChild(node("span", "", message));
 
@@ -639,18 +643,173 @@ $("swapRouteBtn").addEventListener("click", () => {
     $("origin").value = $("destination").value;
     $("destination").value = first;
 });
-$("departureDate").addEventListener("change", () => {
-    $("returnDate").min = $("departureDate").value;
-    if ($("returnDate").value && $("returnDate").value < $("departureDate").value) $("returnDate").value = "";
-    updateStayDates();
+
+document.querySelectorAll("[data-step-for]").forEach(button => {
+    button.addEventListener("click", () => {
+        const field = $(button.dataset.stepFor);
+        const next = Math.min(Number(field.max), Math.max(Number(field.min), (Number(field.value) || 1) + Number(button.dataset.step)));
+        field.value = String(next);
+        field.dispatchEvent(new Event("change", { bubbles: true }));
+    });
 });
-$("returnDate").addEventListener("change", updateStayDates);
+
+function updateModeSelection() {
+    const all = $("compareAllModes").checked;
+    const mode = document.querySelector('input[name="travel_mode"]:checked').value;
+    $("modeSelectionNote").textContent = all
+        ? "Searching for car, train, flight and bus pages. Check the mode and price on each provider's site."
+        : "Searching for " + mode + " pages. Prices are checked on the provider's site.";
+    document.querySelector(".travel-modes").classList.toggle("is-comparing", all);
+}
+$("compareAllModes").addEventListener("change", updateModeSelection);
+document.querySelectorAll('input[name="travel_mode"]').forEach(input => input.addEventListener("click", () => {
+    $("compareAllModes").checked = false;
+    updateModeSelection();
+}));
+updateModeSelection();
+
+const today = new Date();
+const earliestDate = new Date(today.getFullYear(), today.getMonth(), today.getDate());
+let calendarPopup = null;
+let calendarView = null;
+let calendarKind = null;
+const isoDate = date => [date.getFullYear(), String(date.getMonth() + 1).padStart(2, "0"), String(date.getDate()).padStart(2, "0")].join("-");
+const dateFromISO = value => {
+    const [year, month, day] = value.split("-").map(Number);
+    return new Date(year, month - 1, day);
+};
+const shortDate = value => new Intl.DateTimeFormat("en-IN", { day: "numeric", month: "short", year: "numeric" }).format(dateFromISO(value));
 
 function updateStayDates() {
     const depart = $("departureDate").value;
     const back = $("returnDate").value;
-    $("stayDatesLabel").textContent = depart && back ? depart + " to " + back : "Select departure and return";
+    const wasCalculated = $("days").readOnly;
+    if (depart && back && back < depart) $("returnDate").value = "";
+    const end = $("returnDate").value;
+    $("departureDateText").textContent = depart ? shortDate(depart) : "Choose a date";
+    $("returnDateText").textContent = end ? shortDate(end) : depart ? "Choose a return date" : "Choose departure first";
+    $("returnDateTrigger").disabled = !depart;
+    $("stayDatesLabel").textContent = depart && end ? shortDate(depart) + " to " + shortDate(end) : "Select departure and return";
+    const calculated = Boolean(depart && end);
+    $("days").readOnly = calculated;
+    if (calculated) {
+        const days = Math.round((Date.parse(end + "T00:00:00Z") - Date.parse(depart + "T00:00:00Z")) / 86400000) + 1;
+        $("days").value = String(days);
+        $("daysHint").textContent = days > 7 ? "Calculated from your dates. AI itineraries currently support up to 7 days." : "Calculated from your dates, including departure and return.";
+    } else {
+        if (wasCalculated) $("days").value = "1";
+        $("daysHint").textContent = "Set your trip length, or choose a return date.";
+    }
 }
+
+function closeCalendar(restoreFocus = false) {
+    if (!calendarPopup) return;
+    calendarPopup.closest(".journey-date-field").classList.remove("is-calendar-open");
+    calendarPopup.remove();
+    calendarPopup = null;
+    const trigger = $(calendarKind + "DateTrigger");
+    trigger.setAttribute("aria-expanded", "false");
+    calendarKind = null;
+    if (restoreFocus) trigger.focus();
+}
+
+function chooseDate(value) {
+    const kind = calendarKind;
+    $(kind + "Date").value = value;
+    if (kind === "departure" && $("returnDate").value && $("returnDate").value < value) $("returnDate").value = "";
+    updateStayDates();
+    closeCalendar(true);
+}
+
+function renderCalendar() {
+    const selected = $(calendarKind + "Date").value;
+    const minimum = calendarKind === "return" && $("departureDate").value ? dateFromISO($("departureDate").value) : earliestDate;
+    calendarPopup.replaceChildren();
+    const header = node("div", "journey-calendar-head");
+    const previous = node("button", "", "‹");
+    previous.type = "button";
+    previous.setAttribute("aria-label", "Previous month");
+    previous.disabled = calendarView.getFullYear() === minimum.getFullYear() && calendarView.getMonth() === minimum.getMonth();
+    previous.addEventListener("click", () => { calendarView.setMonth(calendarView.getMonth() - 1); renderCalendar(); });
+    const heading = node("strong", "", new Intl.DateTimeFormat("en-IN", { month: "long", year: "numeric" }).format(calendarView));
+    const next = node("button", "", "›");
+    next.type = "button";
+    next.setAttribute("aria-label", "Next month");
+    next.addEventListener("click", () => { calendarView.setMonth(calendarView.getMonth() + 1); renderCalendar(); });
+    header.append(previous, heading, next);
+    calendarPopup.appendChild(header);
+    const grid = node("div", "journey-calendar-grid");
+    grid.setAttribute("role", "grid");
+    for (const label of ["M", "T", "W", "T", "F", "S", "S"]) grid.appendChild(node("span", "journey-calendar-weekday", label));
+    const offset = (calendarView.getDay() + 6) % 7;
+    for (let index = 0; index < offset; index++) grid.appendChild(node("span", "journey-calendar-blank"));
+    const count = new Date(calendarView.getFullYear(), calendarView.getMonth() + 1, 0).getDate();
+    for (let day = 1; day <= count; day++) {
+        const date = new Date(calendarView.getFullYear(), calendarView.getMonth(), day);
+        const value = isoDate(date);
+        const button = node("button", "journey-calendar-day", String(day));
+        button.type = "button";
+        button.dataset.date = value;
+        button.disabled = date < minimum;
+        button.setAttribute("aria-label", shortDate(value));
+        if (value === selected) { button.classList.add("is-selected"); button.setAttribute("aria-current", "date"); }
+        if (value === isoDate(earliestDate)) button.classList.add("is-today");
+        button.addEventListener("click", () => chooseDate(value));
+        grid.appendChild(button);
+    }
+    grid.addEventListener("keydown", event => {
+        const current = event.target.closest("[data-date]");
+        const step = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -7, ArrowDown: 7 }[event.key];
+        if (!current || !step) return;
+        event.preventDefault();
+        const date = dateFromISO(current.dataset.date);
+        date.setDate(date.getDate() + step);
+        if (date < minimum) return;
+        if (date.getMonth() !== calendarView.getMonth()) { calendarView = new Date(date.getFullYear(), date.getMonth(), 1); renderCalendar(); }
+        calendarPopup.querySelector('[data-date="' + isoDate(date) + '"]')?.focus();
+    });
+    calendarPopup.appendChild(grid);
+    const footer = node("div", "journey-calendar-footer");
+    if (calendarKind === "return") {
+        const clear = node("button", "", "No return date");
+        clear.type = "button";
+        clear.addEventListener("click", () => chooseDate(""));
+        footer.appendChild(clear);
+    } else {
+        const todayButton = node("button", "", "Today");
+        todayButton.type = "button";
+        todayButton.addEventListener("click", () => chooseDate(isoDate(earliestDate)));
+        footer.appendChild(todayButton);
+    }
+    calendarPopup.appendChild(footer);
+}
+
+for (const kind of ["departure", "return"]) {
+    $(kind + "DateTrigger").addEventListener("click", () => {
+        if (calendarKind === kind) { closeCalendar(true); return; }
+        closeCalendar();
+        calendarKind = kind;
+        const current = $(kind + "Date").value || (kind === "return" ? $("departureDate").value : isoDate(earliestDate));
+        const date = dateFromISO(current);
+        calendarView = new Date(date.getFullYear(), date.getMonth(), 1);
+        calendarPopup = node("div", "journey-calendar");
+        calendarPopup.setAttribute("role", "dialog");
+        calendarPopup.setAttribute("aria-label", "Choose " + kind + " date");
+        $(kind + "DateTrigger").setAttribute("aria-expanded", "true");
+        const field = $(kind + "DateTrigger").closest(".journey-date-field");
+        field.classList.add("is-calendar-open");
+        field.appendChild(calendarPopup);
+        renderCalendar();
+        (calendarPopup.querySelector(".is-selected:not(:disabled)") || calendarPopup.querySelector(".journey-calendar-day:not(:disabled)"))?.focus();
+    });
+}
+document.addEventListener("click", event => {
+    if (calendarPopup && !calendarPopup.closest(".journey-date-field").contains(event.target)) closeCalendar();
+});
+document.addEventListener("keydown", event => {
+    if (event.key === "Escape" && calendarPopup) { event.preventDefault(); closeCalendar(true); }
+});
+updateStayDates();
 
 $("transportSearchBtn").addEventListener("click", async () => {
     const area = $("transportError");
@@ -714,9 +873,6 @@ $("hotelSearchBtn").addEventListener("click", async () => {
     }
 });
 
-const today = new Date();
-$("departureDate").min = [today.getFullYear(), String(today.getMonth() + 1).padStart(2, "0"), String(today.getDate()).padStart(2, "0")].join("-");
-$("returnDate").min = $("departureDate").min;
 updateStops();
 loadCapabilities();
 
