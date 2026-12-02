@@ -27,7 +27,7 @@
 <div>
 <div class="label">Trip planner</div>
 <h1>Plan the way <em>you travel.</em></h1>
-<p>Choose your route, compare available travel options, and build an itinerary around your interests.</p>
+<p>Find travel and stay booking pages, then shape an itinerary around the places and experiences you care about.</p>
 </div>
 
 </section>
@@ -70,7 +70,7 @@
 <button id="transportSearchBtn" type="button" class="btn journey-primary">Find travel options <span aria-hidden="true">↗</span></button>
 <span id="transportStatus" class="journey-availability" aria-live="polite">Fares are shown only when a provider confirms them.</span>
 </div>
-<div id="transportResults" class="journey-search-results" hidden><div class="journey-results-head"><h3>Ways to get there</h3><span id="transportResultCount"></span></div><div id="transportResultsList"></div><p id="transportWarnings" class="field-hint"></p></div>
+<div id="transportResults" class="journey-search-results" aria-live="polite" aria-busy="false" hidden><div class="journey-results-head"><h3 id="transportResultsTitle">Ways to get there</h3><span id="transportResultCount"></span></div><div id="transportResultsList"></div><p id="transportWarnings" class="field-hint"></p></div>
 </section>
 <section class="journey-panel" aria-labelledby="stayTitle">
 <div class="journey-section-head"><span class="journey-step">Accommodation</span><span class="journey-side-label">OPTIONAL</span></div>
@@ -85,7 +85,7 @@
 <div class="journey-two-cols"><div><label for="rooms" class="field-label">Rooms</label><input class="field" type="number" id="rooms" min="1" max="20" step="1" value="1"></div><div class="stay-caption"><span>YOUR DATES</span><strong id="stayDatesLabel">Select departure and return</strong></div></div>
 <div id="hotelError" class="inline-alert" role="alert" hidden></div>
 <button id="hotelSearchBtn" class="btn journey-secondary" type="button">Find places to stay <span aria-hidden="true">↗</span></button>
-<div id="hotelResults" class="journey-search-results" hidden><div class="journey-results-head"><h3>Places to stay</h3><span id="hotelResultCount"></span></div><div id="hotelResultsList"></div><p id="hotelWarnings" class="field-hint"></p></div>
+<div id="hotelResults" class="journey-search-results" aria-live="polite" aria-busy="false" hidden><div class="journey-results-head"><h3 id="hotelResultsTitle">Places to stay</h3><span id="hotelResultCount"></span></div><div id="hotelResultsList"></div><p id="hotelWarnings" class="field-hint"></p></div>
 </section>
 </div>
 <aside class="journey-aside">
@@ -110,7 +110,7 @@
 <p id="planCapabilityNote" class="journey-availability">An itinerary can be created from your destination and interests. Live fares and hotel availability depend on connected providers.</p>
 </section>
 <div id="recentPlanPanel" class="journey-recent" hidden><span class="journey-step">Saved plan</span><h3>Your last itinerary</h3><p>Open your saved plan without generating it again.</p><button id="openRecentPlanBtn" class="btn journey-secondary btn-small" type="button">Open saved plan ↗</button></div>
-<div class="journey-footnote"><span class="journey-step">Before booking</span><p>Prices and journey times can change. Always double-check details with the provider before booking.</p></div>
+<div class="journey-footnote"><span class="journey-step">Before booking</span><p>Booking pages open on provider websites. You may need to enter your dates again; prices and availability are not confirmed here.</p></div>
 </aside>
 </form>
 <section id="planResults" class="plan-results" aria-label="Your itinerary" aria-live="polite" hidden>

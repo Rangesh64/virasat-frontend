@@ -31,6 +31,17 @@ function safeUrl(value) {
     return null;
 }
 
+function safeProviderLink(value) {
+    if (typeof value !== "string") return null;
+    try {
+        const url = new URL(value);
+        if (url.protocol !== "https:" || !url.hostname || url.username || url.password) return null;
+        return { href: url.href, host: url.hostname.replace(/^www\./i, "") };
+    } catch {
+        return null;
+    }
+}
+
 function money(value, currency = "INR") {
     try {
         return new Intl.NumberFormat("en-IN", {
@@ -333,6 +344,27 @@ function selectedStars() {
     return [...document.querySelectorAll('input[name="star_rating"]:checked')].map(item => Number(item.value));
 }
 
+function hotelInput() {
+    const destination = $("destination").value.trim();
+    const checkIn = $("departureDate").value;
+    const checkOut = $("returnDate").value;
+    const travelers = Number($("travelers").value);
+    const rooms = Number($("rooms").value);
+    if (!destination || !checkIn || !checkOut || checkOut <= checkIn) {
+        throw new Error("Add your destination and dates to find stays. The check-out date must be after check-in.");
+    }
+    if (!Number.isInteger(rooms) || rooms < 1 || rooms > 20 || !Number.isInteger(travelers) || travelers < 1 || travelers > 20) {
+        throw new Error("Choose a valid number of rooms and travelers.");
+    }
+    if (rooms > travelers) throw new Error("Choose no more rooms than travelers.");
+    const nights = (Date.parse(checkOut + "T00:00:00Z") - Date.parse(checkIn + "T00:00:00Z")) / 86400000;
+    if (nights < 1 || nights > 30) throw new Error("Choose a stay between 1 and 30 nights.");
+    return {
+        destination, check_in: checkIn, check_out: checkOut,
+        travelers, rooms, star_ratings: selectedStars(), currency: "INR"
+    };
+}
+
 function routeStops() {
     return [...$("routeStops").querySelectorAll("input")].map(input => input.value.trim()).filter(Boolean);
 }
@@ -439,7 +471,7 @@ function offerRow(option, type) {
     aside.append(node("strong", "", priceLabel(price)), node("span", "", fareDetail(price)));
     const link = safeUrl(option.booking_url);
     if (link) {
-        const open = node("a", "travel-offer-link", "See provider ↗");
+        const open = node("a", "travel-offer-link", "Check on provider ↗");
         open.href = link;
         open.target = "_blank";
         open.rel = "noopener noreferrer";
@@ -471,8 +503,11 @@ function renderOffers(data, type) {
     const list = $(isHotel ? "hotelResultsList" : "transportResultsList");
     const count = $(isHotel ? "hotelResultCount" : "transportResultCount");
     const warnings = $(isHotel ? "hotelWarnings" : "transportWarnings");
+    $(isHotel ? "hotelResultsTitle" : "transportResultsTitle").textContent = isHotel ? "Places to stay" : "Ways to get there";
     section.hidden = false;
     list.replaceChildren();
+    warnings.classList.remove("journey-booking-disclaimer");
+    list.classList.remove("journey-booking-list");
     const offers = Array.isArray(data.results) ? data.results.slice() : [];
     offers.sort((a, b) => {
         const priceA = isHotel ? a.total_price || a.nightly_price : a.price;
@@ -488,19 +523,114 @@ function renderOffers(data, type) {
     warnings.textContent = [...notes, ...unavailable].join(" ");
 }
 
+const bookingDisclaimer = "These are web-researched booking pages, not confirmed fares or availability. The provider may ask you to enter your dates again.";
+
+function renderBookingLinks(data, type, actionButton) {
+    const isHotel = type === "hotel";
+    const section = $(isHotel ? "hotelResults" : "transportResults");
+    const list = $(isHotel ? "hotelResultsList" : "transportResultsList");
+    const count = $(isHotel ? "hotelResultCount" : "transportResultCount");
+    const warnings = $(isHotel ? "hotelWarnings" : "transportWarnings");
+    const title = $(isHotel ? "hotelResultsTitle" : "transportResultsTitle");
+    const links = [...new Set((Array.isArray(data?.urls) ? data.urls : []))]
+        .map(safeProviderLink)
+        .filter(Boolean)
+        .slice(0, 5);
+
+    section.hidden = false;
+    list.replaceChildren();
+    title.textContent = isHotel ? "Hotel booking pages" : "Travel booking pages";
+    count.textContent = links.length + (links.length === 1 ? " LINK" : " LINKS");
+    warnings.textContent = bookingDisclaimer;
+    warnings.classList.add("journey-booking-disclaimer");
+    list.classList.add("journey-booking-list");
+
+    if (!links.length) {
+        const empty = node("div", "journey-booking-empty");
+        empty.append(node("span", "journey-result-label", "NO PROVIDER PAGES FOUND"));
+        empty.append(node("p", "", "We couldn't find a booking page for this search. Please try again."));
+        empty.appendChild(retryAction(actionButton, "Try again"));
+        list.appendChild(empty);
+        return;
+    }
+
+    links.forEach(({ href, host }, index) => {
+        const card = node("article", "journey-booking-card");
+        const source = node("div", "journey-booking-source");
+        const mark = node("span", "journey-booking-mark", "↗");
+        mark.setAttribute("aria-hidden", "true");
+        const details = node("div", "journey-booking-details");
+        details.append(node("span", "journey-result-label", isHotel ? "STAY OPTION " + String(index + 1).padStart(2, "0") : "TRAVEL OPTION " + String(index + 1).padStart(2, "0")));
+        details.append(node("strong", "", host));
+        details.append(node("span", "", "Open the provider's booking page"));
+        source.append(mark, details);
+
+        const link = node("a", "journey-booking-link", "Check on provider ↗");
+        link.href = href;
+        link.target = "_blank";
+        link.rel = "noopener noreferrer";
+        link.setAttribute("aria-label", "Check on provider, " + host + ". Opens in a new tab.");
+        card.append(source, link);
+        list.appendChild(card);
+    });
+}
+
+function retryAction(actionButton, label) {
+    const retry = node("button", "journey-retry-action", label);
+    retry.type = "button";
+    retry.addEventListener("click", () => actionButton.click());
+    return retry;
+}
+
+function showBookingError(area, error, type, actionButton) {
+    const subject = type === "hotel" ? "hotel booking pages" : "travel booking pages";
+    area.replaceChildren();
+    area.classList.add("journey-booking-message");
+
+    const status = Number(error?.status) || 0;
+    let message;
+    if (status === 401) message = "Sign in to find provider booking pages.";
+    else if (status === 404) message = "Booking links aren't available on this backend yet.";
+    else if ([0, 502, 503, 504].includes(status)) message = "We couldn't find " + subject + " right now. Please try again.";
+    else message = error?.message || "Something went wrong while finding booking pages.";
+    area.appendChild(node("span", "", message));
+
+    if (status === 401) {
+        const signIn = node("a", "journey-retry-action", "Sign in");
+        signIn.href = "../landing-page/index.html?auth=1";
+        area.appendChild(signIn);
+    } else if ([0, 404, 502, 503, 504].includes(status)) {
+        area.appendChild(retryAction(actionButton, "Try again"));
+    }
+    area.hidden = false;
+}
+
 async function loadCapabilities() {
     try {
         capabilities = await api.capabilities();
         const note = $("transportStatus");
         note.textContent = capabilities.transport_search
-            ? "Compare actual provider offers. Prices may change."
-            : "Live fares will appear when travel providers are connected.";
+            ? "Compare confirmed provider offers. Check final prices before booking."
+            : "Browse web-researched provider pages. Fares and availability aren't confirmed here.";
         $("planCapabilityNote").textContent = capabilities.extended_planning
             ? "We'll use your route, travel dates and accommodation choices to shape your trip."
-            : "Your itinerary works today using destination, days, interests and budget. Detailed transport and hotel planning is being connected.";
+            : "Your itinerary uses your destination, days, interests and budget. Booking pages are separate and don't confirm fares or availability.";
     } catch {
-        $("transportStatus").textContent = "Can't check travel providers right now. Itinerary planning is still available.";
+        $("transportStatus").textContent = "Provider status is unavailable. You can still try the web-researched booking pages.";
     }
+}
+
+function clearBookingError(area) {
+    area.hidden = true;
+    area.replaceChildren();
+    area.classList.remove("journey-booking-message");
+}
+
+function setActionLabel(button, label) {
+    button.replaceChildren(document.createTextNode(label + " "));
+    const arrow = node("span", "", "↗");
+    arrow.setAttribute("aria-hidden", "true");
+    button.appendChild(arrow);
 }
 
 $("addStopBtn").addEventListener("click", () => addStop());
@@ -524,77 +654,63 @@ function updateStayDates() {
 
 $("transportSearchBtn").addEventListener("click", async () => {
     const area = $("transportError");
-    area.hidden = true;
+    clearBookingError(area);
     if (transportBusy || busy) return;
     let request;
     try { request = routeInput(true); } catch (error) { area.textContent = error.message; area.hidden = false; return; }
-    if (!capabilities.transport_search) {
-        area.textContent = "Live travel comparisons aren't connected to this backend yet. Your route is ready, and you can still build an itinerary below.";
-        area.hidden = false;
-        return;
-    }
     transportBusy = true;
     const button = $("transportSearchBtn");
     button.disabled = true;
-    button.textContent = "Finding available journeys…";
+    button.textContent = capabilities.transport_search ? "Checking confirmed offers…" : "Finding provider pages…";
     $("transportResults").hidden = true;
+    $("transportResults").setAttribute("aria-busy", "true");
     try {
         selectedTransportId = null;
-        const response = await api.transportSearch(request);
-        renderOffers(response, "transport");
+        if (capabilities.transport_search) {
+            const response = await api.transportSearch(request);
+            renderOffers(response, "transport");
+        } else {
+            const response = await api.transportBookingLinks(request);
+            renderBookingLinks(response, "transport", button);
+        }
     } catch (error) {
-        area.textContent = error.status === 404 ? "The transport search API isn't deployed yet." : error.message;
-        area.hidden = false;
+        showBookingError(area, error, "transport", button);
     } finally {
         transportBusy = false;
+        $("transportResults").setAttribute("aria-busy", "false");
         button.disabled = false;
-        button.textContent = "Find travel options ↗";
+        setActionLabel(button, "Find travel options");
     }
 });
 
 $("hotelSearchBtn").addEventListener("click", async () => {
     const area = $("hotelError");
-    area.hidden = true;
+    clearBookingError(area);
     if (hotelBusy || busy) return;
-    const destination = $("destination").value.trim();
-    const checkIn = $("departureDate").value;
-    const checkOut = $("returnDate").value;
-    const travelers = Number($("travelers").value);
-    const rooms = Number($("rooms").value);
-    if (!destination || !checkIn || !checkOut || checkOut <= checkIn) {
-        area.textContent = "Add your destination and dates to find stays. The check-out date must be after check-in.";
-        area.hidden = false;
-        return;
-    }
-    if (!Number.isInteger(rooms) || rooms < 1 || rooms > 20 || !Number.isInteger(travelers) || travelers < 1 || travelers > 20) {
-        area.textContent = "Choose a valid number of rooms and travelers.";
-        area.hidden = false;
-        return;
-    }
-    if (!capabilities.hotel_search) {
-        area.textContent = "Live hotel comparisons aren't connected yet. Your stay preferences will be ready when the provider API goes live.";
-        area.hidden = false;
-        return;
-    }
+    let request;
+    try { request = hotelInput(); } catch (error) { area.textContent = error.message; area.hidden = false; return; }
     hotelBusy = true;
     const button = $("hotelSearchBtn");
     button.disabled = true;
-    button.textContent = "Finding places to stay…";
+    button.textContent = capabilities.hotel_search ? "Checking confirmed stays…" : "Finding provider pages…";
     $("hotelResults").hidden = true;
+    $("hotelResults").setAttribute("aria-busy", "true");
     try {
         selectedHotelId = null;
-        const response = await api.hotelSearch({
-            destination, check_in: checkIn, check_out: checkOut,
-            travelers, rooms, star_ratings: selectedStars(), currency: "INR"
-        });
-        renderOffers(response, "hotel");
+        if (capabilities.hotel_search) {
+            const response = await api.hotelSearch(request);
+            renderOffers(response, "hotel");
+        } else {
+            const response = await api.hotelBookingLinks(request);
+            renderBookingLinks(response, "hotel", button);
+        }
     } catch (error) {
-        area.textContent = error.status === 404 ? "Hotel search hasn't been deployed yet." : error.message;
-        area.hidden = false;
+        showBookingError(area, error, "hotel", button);
     } finally {
         hotelBusy = false;
+        $("hotelResults").setAttribute("aria-busy", "false");
         button.disabled = false;
-        button.textContent = "Find places to stay ↗";
+        setActionLabel(button, "Find places to stay");
     }
 });
 

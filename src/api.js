@@ -161,8 +161,14 @@
         transportSearch(input) {
             return post("/api/v1/travel/transport/search", input);
         },
+        transportBookingLinks(input) {
+            return post("/api/v1/travel/transport/booking-links", input);
+        },
         hotelSearch(input) {
             return post("/api/v1/travel/hotels/search", input);
+        },
+        hotelBookingLinks(input) {
+            return post("/api/v1/travel/hotels/booking-links", input);
         },
         async suggestPlaces(query) {
             return json("/api/v1/travel/places/suggest?q=" + encodeURIComponent(query));

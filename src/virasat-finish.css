@@ -409,6 +409,145 @@ body:before{opacity:.14}
 .journey-page .travel-offer-aside{
   min-width:0;
 }
+.journey-page .journey-booking-list{
+  display:grid;
+  grid-template-columns:repeat(auto-fit,minmax(min(100%,245px),1fr));
+  gap:11px;
+}
+.journey-page .journey-booking-card{
+  display:flex;
+  flex-direction:column;
+  justify-content:space-between;
+  gap:17px;
+  min-width:0;
+  min-height:152px;
+  padding:16px;
+  border:1px solid #e1e9df;
+  border-radius:15px;
+  background:linear-gradient(145deg,#fff 0%,#f8faf5 100%);
+  box-shadow:0 4px 14px rgba(40,72,48,.035);
+  transition:border-color .2s,box-shadow .2s,transform .2s;
+}
+.journey-page .journey-booking-card:hover{
+  border-color:#c5d7c5;
+  box-shadow:0 9px 22px rgba(40,72,48,.08);
+  transform:translateY(-2px);
+}
+.journey-page .journey-booking-source{
+  display:flex;
+  align-items:flex-start;
+  gap:12px;
+  min-width:0;
+}
+.journey-page .journey-booking-mark{
+  display:grid;
+  place-items:center;
+  flex:0 0 37px;
+  width:37px;
+  height:37px;
+  border:1px solid #dce8dc;
+  border-radius:12px 12px 12px 4px;
+  background:#edf4eb;
+  color:#416a4b;
+  font-size:17px;
+}
+.journey-page .journey-booking-details{
+  display:flex;
+  flex-direction:column;
+  min-width:0;
+}
+.journey-page .journey-booking-details .journey-result-label{
+  margin:1px 0 5px;
+}
+.journey-page .journey-booking-details strong{
+  color:#2c4c36;
+  font-size:14px;
+  line-height:1.45;
+  overflow-wrap:anywhere;
+}
+.journey-page .journey-booking-details>span:last-child{
+  margin-top:3px;
+  color:#849286;
+  font-size:10px;
+  line-height:1.55;
+  overflow-wrap:anywhere;
+}
+.journey-page .journey-booking-link,
+.journey-page .journey-retry-action{
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  align-self:flex-start;
+  min-height:43px;
+  max-width:100%;
+  padding:10px 14px;
+  border:1px solid #d6e4d4;
+  border-radius:11px;
+  background:#edf4eb;
+  color:#315c3e;
+  font-size:11px;
+  font-weight:750;
+  line-height:1.35;
+  text-align:center;
+  text-decoration:none;
+  overflow-wrap:anywhere;
+  transition:background .18s,border-color .18s,transform .18s;
+}
+.journey-page .journey-booking-link:hover,
+.journey-page .journey-retry-action:hover{
+  border-color:#adc5ae;
+  background:#e2eddf;
+  transform:translateY(-1px);
+}
+.journey-page .journey-booking-link:focus-visible,
+.journey-page .journey-retry-action:focus-visible{
+  outline:3px solid #98b99c;
+  outline-offset:2px;
+}
+.journey-page .journey-booking-disclaimer{
+  margin:13px 0 0;
+  padding:11px 13px;
+  border:1px solid #e8eadf;
+  border-radius:10px;
+  background:#f7f8f2;
+  color:#728274;
+  font-size:10px;
+  line-height:1.65;
+}
+.journey-page .journey-booking-empty{
+  display:flex;
+  flex-direction:column;
+  align-items:flex-start;
+  gap:8px;
+  padding:17px;
+  border:1px dashed #d1dfd0;
+  border-radius:14px;
+  background:#f7f9f4;
+}
+.journey-page .journey-booking-empty .journey-result-label{
+  margin:0;
+}
+.journey-page .journey-booking-empty p{
+  margin:0 0 2px;
+  color:#738376;
+  font-size:12px;
+  line-height:1.65;
+}
+.journey-page .journey-booking-message{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:12px;
+  flex-wrap:wrap;
+  border-color:#d9e4d4;
+  background:#f3f7ef;
+  color:#46614b;
+}
+.journey-page .journey-booking-message .journey-retry-action{
+  flex:0 0 auto;
+  min-height:38px;
+  padding:8px 12px;
+}
 @media(max-width:730px){
   .journey-page .journey-workspace{
     grid-template-columns:minmax(0,1fr);
@@ -427,6 +566,16 @@ body:before{opacity:.14}
     min-height:50px;
     height:auto;
     font-size:16px;
+  }
+  .journey-page .journey-booking-list{
+    grid-template-columns:minmax(0,1fr);
+  }
+  .journey-page .journey-booking-card{
+    min-height:0;
+    padding:15px;
+  }
+  .journey-page .journey-booking-link{
+    width:100%;
   }
 }
 @media(max-width:400px){
@@ -448,6 +597,14 @@ body:before{opacity:.14}
   }
   .journey-page .stay-caption{
     padding:10px;
+  }
+  .journey-page .journey-booking-card{
+    gap:13px;
+    padding:13px;
+  }
+  .journey-page .journey-booking-message{
+    align-items:flex-start;
+    flex-direction:column;
   }
 }
 @media(max-width:330px){
