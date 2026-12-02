@@ -627,7 +627,7 @@ body:before{opacity:.14}
 .page-audio .transport-button svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .page-audio .transport-button svg text{fill:currentColor;stroke:none;font:700 7px var(--font)}
 .page-audio .transport-button.primary{width:58px;height:58px;background:#315b40;color:#fff;box-shadow:0 7px 18px rgba(39,82,54,.2)}
-.page-audio .transport-button.primary:hover:not(:disabled){background:#244b34}
+.page-audio .transport-button.primary:hover:not(:disabled){background:#244b34;color:#fff}
 .page-audio .transport-button.primary svg{width:25px;height:25px;fill:currentColor;stroke:none}
 .page-audio .transport-button.primary .pause-icon{display:none}
 .page-audio .transport-button.primary.is-playing .play-icon{display:none}
